@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Clock (CDT)</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: #121212;
+    color: white;
+    font-family: 'Cormorant Garamond', serif;
+    background-size: cover;
+    background-position: center;
+    transition: background 0.5s ease;
+    overflow: hidden;
+  }
+
+  #clockContainer {
+    text-align: center;
+    transition: transform 0.3s ease;
+    z-index: 10;
+  }
+
+  #clock {
+    font-size: 5em;
+    text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+  }
+
+  #date {
+    font-size: 1.5em;
+    opacity: 0.9;
+    text-shadow: 1px 1px 6px rgba(0,0,0,0.7);
+  }
+
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.25);
+    backdrop-filter: blur(4px);
+    z-index: 1;
+    transition: backdrop-filter 0.3s ease;
+  }
+
+  .controls {
+    position: fixed;
+    bottom: 25px;
+    left: 25px;
+    display: flex;
+    gap: 10px;
+    background: rgba(0,0,0,0.5);
+    padding: 10px 15px;
+    border-radius: 12px;
+    align-items: center;
+    z-index: 20;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+  }
+
+  button, select, input[type="color"] {
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+
+  button:hover, select:hover, input:hover {
+    background: #555;
+  }
+
+  #colorWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  #bgColor {
+    position: absolute;
+    left: 105%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    display: none;
+    cursor: pointer;
+  }
+
+  .zoom-controls {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(0,0,0,0.5);
+    padding: 10px;
+    border-radius: 10px;
+    z-index: 20;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+  }
+
+  .zoom-controls button i {
+    font-size: 22px;
+    vertical-align: middle;
+  }
+
+  .fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div id="overlay"></div>
+
+  <div id="clockContainer">
+    <div id="clock"></div>
+    <div id="date"></div>
+  </div>
+
+  <div class="controls" id="controls">
+    <div id="colorWrapper">
+      <select id="bgSelector">
+        <option value="default">Default Dark</option>
+        <option value="gradient">Gradient</option>
+        <option value="mountain">Mountains</option>
+        <option value="abstract">Abstract</option>
+        <option value="ocean">Ocean</option>
+        <option value="color">Custom Color</option>
+      </select>
+      <input type="color" id="bgColor">
+    </div>
+  </div>
+
+  <div class="zoom-controls" id="zoomControls">
+    <button onclick="zoomIn()" title="Zoom In"><i class="material-icons">zoom_in</i></button>
+    <button onclick="zoomOut()" title="Zoom Out"><i class="material-icons">zoom_out</i></button>
+    <button onclick="toggleFullscreen()" title="Fullscreen"><i class="material-icons">fullscreen</i></button>
+  </div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const timeOptions = { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Chicago' };
+    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Chicago' };
+    document.getElementById('clock').textContent = now.toLocaleString('en-US', timeOptions);
+    document.getElementById('date').textContent = now.toLocaleDateString('en-US', dateOptions);
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  const bgSelector = document.getElementById('bgSelector');
+  const bgColorPicker = document.getElementById('bgColor');
+  const overlay = document.getElementById('overlay');
+  const backgrounds = {
+    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    mountain: 'url(https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1350&q=80)',
+    abstract: 'url(https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1350&q=80)',
+    ocean: 'url(https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1350&q=80)'
+  };
+
+  bgSelector.addEventListener('change', () => {
+    const choice = bgSelector.value;
+    document.body.style.backgroundImage = '';
+    overlay.style.display = 'none';
+    if (choice === 'default') {
+      document.body.style.background = '#121212';
+      bgColorPicker.style.display = 'none';
+    } else if (choice === 'color') {
+      bgColorPicker.style.display = 'block';
+      bgColorPicker.focus();
+      overlay.style.display = 'none';
+    } else {
+      bgColorPicker.style.display = 'none';
+      document.body.style.backgroundImage = backgrounds[choice];
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      overlay.style.display = 'block';
+    }
+  });
+
+  bgColorPicker.addEventListener('input', e => {
+    document.body.style.background = e.target.value;
+  });
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  let zoomLevel = 1;
+  function zoomIn() {
+    zoomLevel += 0.1;
+    document.getElementById("clockContainer").style.transform = `scale(${zoomLevel})`;
+  }
+  function zoomOut() {
+    zoomLevel = Math.max(0.5, zoomLevel - 0.1);
+    document.getElementById("clockContainer").style.transform = `scale(${zoomLevel})`;
+  }
+
+  const controls = document.getElementById('controls');
+  const zoomControls = document.getElementById('zoomControls');
+  let hideTimeout;
+
+  function showControls() {
+    controls.classList.remove('fade-out');
+    zoomControls.classList.remove('fade-out');
+    clearTimeout(hideTimeout);
+    hideTimeout = setTimeout(() => {
+      controls.classList.add('fade-out');
+      zoomControls.classList.add('fade-out');
+    }, 2500);
+  }
+
+  document.addEventListener('mousemove', () => {
+    showControls();
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    showControls();
+  });
+</script>
+</body>
+</html>
